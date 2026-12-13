@@ -1,0 +1,45 @@
+name: Build Cal.diy image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency: cal-diy-image
+
+jobs:
+  image:
+    if: github.repository == 'keanucz/cal.diy' && github.ref == 'refs/heads/github-sso'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IMAGE: ghcr.io/keanucz/cal.diy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build for Linux amd64
+        run: |
+          docker buildx build --platform linux/amd64 --load \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --build-arg DATABASE_URL=postgresql://cal:build@localhost:5432/cal \
+            --build-arg NEXT_PUBLIC_WEBAPP_URL=http://NEXT_PUBLIC_WEBAPP_URL_PLACEHOLDER \
+            --build-arg CALCOM_TELEMETRY_DISABLED=1 \
+            --tag "$IMAGE:sha-$GITHUB_SHA" .
+      - name: Check runtime files
+        run: |
+          docker run --rm --entrypoint sh "$IMAGE:sha-$GITHUB_SHA" -ec '
+            test -f apps/web/.next/BUILD_ID
+            test -x node_modules/.bin/prisma
+            test -x node_modules/.bin/next
+            sh -n scripts/start.sh'
+      - name: Publish commit tag and release digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

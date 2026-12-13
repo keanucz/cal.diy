@@ -1,11 +1,11 @@
 #!/bin/sh
-set -x
-
-# Replace the statically built BUILT_NEXT_PUBLIC_WEBAPP_URL with run-time NEXT_PUBLIC_WEBAPP_URL
-# NOTE: if these values are the same, this will be skipped.
-scripts/replace-placeholder.sh "$BUILT_NEXT_PUBLIC_WEBAPP_URL" "$NEXT_PUBLIC_WEBAPP_URL"
-
-scripts/wait-for-it.sh ${DATABASE_HOST} -- echo "database is up"
-npx prisma migrate deploy --schema /calcom/packages/prisma/schema.prisma
-npx ts-node --transpile-only /calcom/scripts/seed-app-store.ts
-yarn start
+set -eu
+: "${NEXTAUTH_SECRET:?}" "${CALENDSO_ENCRYPTION_KEY:?}" "${CAL_GITHUB_CLIENT_SECRET:?}" "${CAL_GITHUB_CLIENT_ID:?}"
+# Only substitute a validated origin into the static assets.
+printf '%s\n' "$NEXT_PUBLIC_WEBAPP_URL" | grep -Eq '^https?://[a-zA-Z0-9.-]+(:[0-9]+)?$'
+sh scripts/replace-placeholder.sh "$BUILT_NEXT_PUBLIC_WEBAPP_URL" "$NEXT_PUBLIC_WEBAPP_URL"
+node_modules/.bin/prisma migrate deploy --schema packages/prisma/schema.prisma
+node_modules/.bin/ts-node --transpile-only scripts/seed-app-store.ts
+# Run Next directly so Turbo does not filter the GitHub environment variables.
+cd apps/web
+exec ../../node_modules/.bin/next start

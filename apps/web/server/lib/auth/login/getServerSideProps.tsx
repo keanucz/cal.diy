@@ -2,7 +2,6 @@ import process from "node:process";
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
 import { WEBSITE_URL } from "@calcom/lib/constants";
 import { getSafeRedirectUrl } from "@calcom/lib/getSafeRedirectUrl";
-import prisma from "@calcom/prisma";
 import { IS_GOOGLE_LOGIN_ENABLED } from "@server/lib/constants";
 import { jwtVerify } from "jose";
 import type { GetServerSidePropsContext } from "next";
@@ -74,16 +73,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     };
   }
 
-  const userExists = await prisma.user.findFirst({ select: { id: true } });
-  if (!userExists) {
-    // Proceed to new onboarding to create first admin user
-    return {
-      redirect: {
-        destination: "/auth/setup",
-        permanent: false,
-      },
-    };
-  }
   return {
     props: {
       csrfToken: await getCsrfToken(context),

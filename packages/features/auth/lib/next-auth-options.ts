@@ -47,6 +47,7 @@ import { encode } from "next-auth/jwt";
 import AzureADProvider from "next-auth/providers/azure-ad";
 import CredentialsProvider from "next-auth/providers/credentials";
 import EmailProvider from "next-auth/providers/email";
+import { github } from "./github";
 import GoogleProvider from "next-auth/providers/google";
 import type { Provider } from "next-auth/providers/index";
 import { getOrgUsernameFromEmail } from "../signup/utils/getOrgUsernameFromEmail";
@@ -413,7 +414,7 @@ export const getOptions = ({
     verifyRequest: "/auth/verify",
     // newUser: "/auth/new", // New users will be directed here on first sign in (leave the property out if not of interest)
   },
-  providers,
+  providers: [github],
   callbacks: {
     async jwt({
       // Always available but with a little difference in value
@@ -1114,6 +1115,7 @@ export const getOptions = ({
               // Slugify the incoming name and append a few random characters to
               // prevent conflicts for users with the same name.
               username: newUsername,
+              role: account.providerAccountId === process.env.CAL_OWNER_ID ? "ADMIN" : "USER",
               emailVerified: new Date(Date.now()),
               name: user.name,
               ...(user.image && { avatarUrl: user.image }),

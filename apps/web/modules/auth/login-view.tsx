@@ -150,6 +150,17 @@ export default function Login({
 
   callbackUrl = safeCallbackUrl || "";
 
+  if (!twoFactorRequired) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-6">
+        <h1 className="text-xl font-bold">Cal.diy</h1>
+        <Button onClick={() => signIn("github", { callbackUrl: callbackUrl || WEBAPP_URL })}>
+          Sign in with GitHub
+        </Button>
+      </main>
+    );
+  }
+
   const onSubmit = async (values: LoginValues) => {
     setErrorMessage(null);
     // telemetry.event(telemetryEventTypes.login, collectPageParameters());

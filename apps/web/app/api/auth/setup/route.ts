@@ -59,4 +59,4 @@ async function handler(req: NextRequest) {
   return NextResponse.json({ message: "First admin user created successfully." });
 }
 
-export const POST = defaultResponderForAppDir(handler);
+export const POST = async () => new Response(null, { status: 404 });
