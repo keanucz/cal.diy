@@ -1,3 +1,4 @@
+import { withDefaultGuest } from "./defaultGuest";
 import process from "node:process";
 import processExternalId from "@calcom/app-store/_utils/calendars/processExternalId";
 import { getPaymentAppData } from "@calcom/app-store/_utils/payments/getPaymentAppData";
@@ -1219,7 +1220,16 @@ async function handler(
 
   const blacklistedGuestEmails = getBlacklistedGuestEmails();
 
-  const guestEmails = (reqGuests || []).map((email) => extractBaseEmail(email).toLowerCase());
+  const invitedGuests = withDefaultGuest(
+    reqGuests || [],
+    eventType.id,
+    eventType.schedulingType === SchedulingType.COLLECTIVE,
+    users,
+    bookerEmail,
+    process.env.CAL_DEFAULT_GUEST_EVENT_ID,
+    process.env.CAL_DEFAULT_GUEST_EMAIL
+  );
+  const guestEmails = invitedGuests.map((email) => extractBaseEmail(email).toLowerCase());
   const guestUsers = await deps.userRepository.findManyByEmailsWithEmailVerificationSettings({
     emails: guestEmails,
   });
@@ -1231,7 +1241,7 @@ async function handler(
   }
 
   const guestsRemoved: string[] = [];
-  const guests = (reqGuests || []).reduce((guestArray, guest) => {
+  const guests = invitedGuests.reduce((guestArray, guest) => {
     const baseGuestEmail = extractBaseEmail(guest).toLowerCase();
 
     if (blacklistedGuestEmails.includes(baseGuestEmail)) {
